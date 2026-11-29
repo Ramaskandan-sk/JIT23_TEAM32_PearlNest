@@ -4,6 +4,7 @@
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev/)
 [![Flask](https://img.shields.io/badge/Backend-Flask%20%2B%20Waitress-000000.svg)](https://flask.palletsprojects.com/)
 [![YOLOv8](https://img.shields.io/badge/Vision-YOLOv8%20Ultralytics-00FFFF.svg)](https://github.com/ultralytics/ultralytics)
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
 
 **PERLNEST** (*Panoramic Evaluation and Recognition using Learning for Neural-Enhanced Smart Teeth*) is a full-stack dental AI radiographic screening and electronic health record (EHR) platform. It combines three specialized YOLOv8 models with spatial tooth-wise fusion, role-based Doctor and Patient portals, real-time appointment scheduling, clinical PDF reporting, and treatment cost estimation (`₹`).
 
@@ -140,9 +141,16 @@ PearlNest_AI_Dental_Health_Care/
 ├── perlnest_pipeline.py         # Multi-model YOLO inference & spatial fusion engine
 ├── serve.py                     # Waitress production WSGI entrypoint
 ├── requirements.txt
+├── LICENSE
 ├── .gitignore
 └── README.md
 ```
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ---
 
