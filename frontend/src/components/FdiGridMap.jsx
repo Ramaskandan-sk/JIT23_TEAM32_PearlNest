@@ -1,14 +1,16 @@
 import React from 'react'
+import { getRowFinding, normalizeFdi } from '../utils/findingUtils'
 
 export default function FdiGridMap({ rows = [], onSelectFdi, selectedFdi }) {
-  // Map rows by FDI
+  const normalizedSelected = normalizeFdi(selectedFdi)
+  // Map rows by FDI using standardized finding extractor
   const findingsByFdi = new Map()
   rows.forEach((r) => {
-    const fdi = Number(r.FDI ?? r.fdi)
+    const fdi = Number(r.FDI ?? r.fdi ?? r.Tooth)
     if (fdi) {
       findingsByFdi.set(fdi, {
         fdi,
-        finding: String(r.Finding ?? r.finding ?? 'None'),
+        finding: getRowFinding(r),
         confidence: Number(r['Tooth Confidence'] ?? r.tooth_confidence ?? 0),
         overlap: Number(r.Overlap ?? r.overlap ?? 0),
       })
@@ -24,37 +26,38 @@ export default function FdiGridMap({ rows = [], onSelectFdi, selectedFdi }) {
   const renderToothCell = (fdi) => {
     const data = findingsByFdi.get(fdi)
     const isDetected = !!data
-    const isSelected = selectedFdi === fdi
+    const isSelected = normalizedSelected === fdi
     const finding = (data?.finding || '').toLowerCase()
 
-    let badgeColor = 'bg-[#152330] border-line text-slate-400'
+    let badgeColor = 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
     let statusDot = null
 
     if (isDetected) {
       if (finding.includes('caries')) {
-        badgeColor = 'bg-rose-500/20 border-rose-500/40 text-rose-300 shadow-[0_0_10px_rgba(239,68,68,0.2)]'
-        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+        badgeColor = 'bg-rose-50 border-rose-300 text-rose-700 shadow-xs'
+        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
       } else if (finding.includes('implant')) {
-        badgeColor = 'bg-blue-500/20 border-blue-500/40 text-blue-300 shadow-[0_0_10px_rgba(59,130,246,0.2)]'
-        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+        badgeColor = 'bg-sky-50 border-sky-300 text-sky-700 shadow-xs'
+        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
       } else if (finding.includes('filling') || finding.includes('composite')) {
-        badgeColor = 'bg-amber-500/20 border-amber-500/40 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
-        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+        badgeColor = 'bg-amber-50 border-amber-300 text-amber-700 shadow-xs'
+        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
       } else if (finding.includes('crown')) {
-        badgeColor = 'bg-purple-500/20 border-purple-500/40 text-purple-300 shadow-[0_0_10px_rgba(168,85,247,0.2)]'
-        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
+        badgeColor = 'bg-purple-50 border-purple-300 text-purple-700 shadow-xs'
+        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-purple-500" />
       } else {
-        badgeColor = 'bg-mint/15 border-mint/40 text-mint shadow-[0_0_10px_rgba(114,227,208,0.2)]'
-        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+        badgeColor = 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-xs'
+        statusDot = <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
       }
     }
 
     return (
       <button
         key={fdi}
+        type="button"
         onClick={() => onSelectFdi && onSelectFdi(fdi)}
-        className={`group relative flex flex-col items-center justify-center rounded-lg border p-1.5 text-center transition-all ${badgeColor} ${
-          isSelected ? 'ring-2 ring-mint ring-offset-2 ring-offset-[#0b121b] scale-105 z-10' : 'hover:scale-105'
+        className={`group relative flex flex-col items-center justify-center rounded-xl border p-2 text-center transition-all ${badgeColor} ${
+          isSelected ? 'ring-2 ring-sky-500 ring-offset-2 ring-offset-white scale-105 z-10 font-bold' : 'hover:scale-105'
         }`}
         title={`FDI ${fdi}: ${isDetected ? data.finding : 'Undetected'}`}
       >
@@ -62,8 +65,8 @@ export default function FdiGridMap({ rows = [], onSelectFdi, selectedFdi }) {
         <div className="mt-1 flex items-center gap-1">
           {statusDot}
           {isDetected && (
-            <span className="text-[8px] font-medium uppercase tracking-tight truncate max-w-[36px]">
-              {data.finding !== 'None' ? data.finding.slice(0, 4) : 'OK'}
+            <span className="text-[9px] font-medium uppercase tracking-tight truncate max-w-[42px]">
+              {data.finding !== 'None' && data.finding !== 'Clear' ? data.finding.slice(0, 4) : 'OK'}
             </span>
           )}
         </div>
@@ -72,30 +75,30 @@ export default function FdiGridMap({ rows = [], onSelectFdi, selectedFdi }) {
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-panel/80 p-4 shadow-xl backdrop-blur-xl">
-      <div className="flex items-center justify-between border-b border-line/70 pb-3">
+    <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-4">
         <div>
-          <h4 className="display-font text-sm font-semibold text-slate-100">
-            FDI Dental Chart Matrix
+          <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+            32-Tooth Universal FDI Dental Matrix
           </h4>
-          <p className="text-[10px] text-muted">
-            32-Tooth permanent dentition quadrants with synchronized pipeline findings
+          <p className="text-xs text-slate-500 mt-0.5">
+            Interactive anatomical tooth quadrants synchronized with PERLNEST neural network findings
           </p>
         </div>
-        <span className="rounded-full border border-line bg-[#0c1520] px-2.5 py-1 text-[10px] text-slate-300 font-mono">
-          {findingsByFdi.size} / 32 Detected
+        <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-mono font-semibold text-sky-700 self-start">
+          {findingsByFdi.size} / 32 Teeth Identified
         </span>
       </div>
 
-      <div className="mt-4 space-y-4">
+      <div className="space-y-6">
         {/* Upper Arch (Maxilla) */}
         <div>
-          <div className="mb-1.5 flex justify-between text-[10px] font-semibold tracking-wider uppercase text-slate-400">
+          <div className="mb-2 flex justify-between text-xs font-semibold tracking-wider uppercase text-slate-500">
             <span>Maxilla Right (Q1)</span>
-            <span className="text-mint">Upper Jaw</span>
+            <span className="text-sky-600 font-bold">Upper Jaw</span>
             <span>Maxilla Left (Q2)</span>
           </div>
-          <div className="grid grid-cols-8 sm:grid-cols-16 gap-1.5">
+          <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5 sm:gap-2">
             {q1.map(renderToothCell)}
             {q2.map(renderToothCell)}
           </div>
@@ -104,25 +107,48 @@ export default function FdiGridMap({ rows = [], onSelectFdi, selectedFdi }) {
         {/* Midline separator */}
         <div className="relative py-1">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-dashed border-line" />
+            <div className="w-full border-t border-dashed border-slate-200" />
           </div>
-          <div className="relative flex justify-center text-[9px] uppercase tracking-widest text-slate-500">
-            <span className="bg-[#101923] px-3">Occlusal Plane</span>
+          <div className="relative flex justify-center text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+            <span className="bg-white px-4">Occlusal Masticatory Plane</span>
           </div>
         </div>
 
         {/* Lower Arch (Mandible) */}
         <div>
-          <div className="mb-1.5 flex justify-between text-[10px] font-semibold tracking-wider uppercase text-slate-400">
+          <div className="mb-2 flex justify-between text-xs font-semibold tracking-wider uppercase text-slate-500">
             <span>Mandible Right (Q4)</span>
-            <span className="text-mint">Lower Jaw</span>
+            <span className="text-sky-600 font-bold">Lower Jaw</span>
             <span>Mandible Left (Q3)</span>
           </div>
-          <div className="grid grid-cols-8 sm:grid-cols-16 gap-1.5">
+          <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5 sm:gap-2">
             {q4.map(renderToothCell)}
             {q3.map(renderToothCell)}
           </div>
         </div>
+      </div>
+
+      {/* Legend */}
+      <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-semibold text-slate-700">Classification:</span>
+          <span className="inline-flex items-center gap-1.5 text-emerald-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Healthy
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-rose-700">
+            <span className="h-2 w-2 rounded-full bg-rose-500" /> Caries
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-amber-700">
+            <span className="h-2 w-2 rounded-full bg-amber-500" /> Filling / Restored
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-purple-700">
+            <span className="h-2 w-2 rounded-full bg-purple-500" /> Crown
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-sky-700">
+            <span className="h-2 w-2 rounded-full bg-sky-500" /> Implant
+          </span>
+        </div>
+        <span className="text-[11px] text-slate-400">Click any tooth to inspect</span>
       </div>
     </div>
   )

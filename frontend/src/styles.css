@@ -1,24 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #0A0D14;
-  color: #F1F5F9;
+  color-scheme: light;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #FCFDFF;
+  color: #1E293B;
 }
 
 * {
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
   min-width: 320px;
-  background-color: #0A0D14;
-  color: #F1F5F9;
+  background-color: #FCFDFF;
+  color: #1E293B;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -37,8 +37,28 @@ h1, h2, h3, h4, .display-font {
 }
 
 ::selection {
-  background: rgba(59, 130, 246, 0.25);
+  background: #0ea5e9;
   color: #ffffff;
+}
+
+html.perlnest-high-contrast body {
+  background-color: #ffffff;
+  color: #020617;
+}
+
+html.perlnest-high-contrast .border-slate-200,
+html.perlnest-high-contrast .border-slate-100 {
+  border-color: #64748b !important;
+}
+
+html.perlnest-high-contrast .text-slate-400,
+html.perlnest-high-contrast .text-slate-500,
+html.perlnest-high-contrast .text-slate-600 {
+  color: #1e293b !important;
+}
+
+html.perlnest-large-text {
+  font-size: 112%;
 }
 
 /* Custom PACS Scrollbars */
@@ -57,37 +77,54 @@ h1, h2, h3, h4, .display-font {
   background: #2D374D;
 }
 
-/* Professional Range Slider (Non-neon) */
+/* Light Scrollbar for Document Viewports & Modals */
+.scrollbar-light::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-light::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+.scrollbar-light::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+.scrollbar-light::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Clinical Range Slider */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  background: #1E2638;
+  height: 5px;
+  background: #E2E8F0;
   border-radius: 999px;
   outline: none;
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: #3B82F6;
+  background: #0EA5E9;
   cursor: pointer;
-  border: 2px solid #0A0D14;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  background: #2563EB;
+  background: #0284C7;
 }
 input[type="range"]::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: #3B82F6;
+  background: #0EA5E9;
   cursor: pointer;
-  border: 2px solid #0A0D14;
+  border: 2px solid #FFFFFF;
 }
 
 /* Clean Card & Surface Utilities */
@@ -107,6 +144,62 @@ input[type="range"]::-moz-range-thumb {
 .drop-active {
   border-color: #3B82F6 !important;
   background-color: rgba(59, 130, 246, 0.04) !important;
+}
+
+/* Clean Print Utilities for Clinical Diagnostic PDF Export */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  nav, footer, header, .no-print, [data-no-print], button {
+    display: none !important;
+  }
+
+  #clinical-report-printable {
+    position: fixed;
+    left: 0;
+    top: 0;
+    zoom: 1 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body:has(#clinical-report-printable) * {
+    visibility: hidden;
+  }
+
+  #clinical-report-printable,
+  #clinical-report-printable * {
+    visibility: visible !important;
+  }
+
+  .print-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
+  .print-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
 }
 
 /* Accessible reduced motion */

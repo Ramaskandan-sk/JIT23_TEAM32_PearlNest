@@ -2,6 +2,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import { AuthProvider } from './context/AuthContext'
 import './styles.css'
 
 class ErrorBoundary extends React.Component {
@@ -15,7 +16,7 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('PERLNEST UI Catch:', error, errorInfo)
+    console.error('Pearl UI Catch:', error, errorInfo)
   }
 
   render() {
@@ -23,8 +24,8 @@ class ErrorBoundary extends React.Component {
       return (
         <div style={{
           minHeight: '100vh',
-          background: '#080d14',
-          color: '#eaf1f7',
+          background: '#F8FAFC',
+          color: '#0F172A',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -33,40 +34,42 @@ class ErrorBoundary extends React.Component {
         }}>
           <div style={{
             maxWidth: '540px',
-            background: '#101923',
-            border: '1px solid #243340',
-            borderRadius: '16px',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '24px',
             padding: '32px',
             textAlign: 'center',
-            boxShadow: '0 20px 50px rgba(0,0,0,0.5)'
+            boxShadow: '0 20px 50px rgba(15,23,42,0.08)'
           }}>
             <div style={{
               width: '48px',
               height: '48px',
-              borderRadius: '12px',
-              background: 'rgba(239, 68, 68, 0.15)',
-              color: '#ef4444',
+              borderRadius: '14px',
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#DC2626',
               display: 'grid',
               placeItems: 'center',
               margin: '0 auto 16px auto',
-              fontSize: '22px'
+              fontSize: '20px',
+              fontWeight: 700
             }}>
-              ⚠️
+              !
             </div>
-            <h2 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 600 }}>
+            <h2 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 700 }}>
               PERLNEST Interface Encountered an Issue
             </h2>
-            <p style={{ color: '#8ea2b5', fontSize: '13px', lineHeight: '1.6', margin: '0 0 20px 0' }}>
+            <p style={{ color: '#475569', fontSize: '13px', lineHeight: '1.6', margin: '0 0 20px 0' }}>
               {this.state.error?.message || 'An unexpected rendering error occurred.'}
             </p>
             <button
               onClick={() => window.location.reload()}
               style={{
-                background: '#72e3d0',
-                color: '#08201e',
+                background: '#0EA5E9',
+                color: '#FFFFFF',
                 border: 'none',
-                borderRadius: '10px',
-                padding: '10px 20px',
+                borderRadius: '9999px',
+                padding: '10px 24px',
                 fontWeight: 600,
                 fontSize: '13px',
                 cursor: 'pointer'
@@ -87,7 +90,9 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
   </React.StrictMode>,

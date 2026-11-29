@@ -42,6 +42,21 @@ env/
 *~
 .DS_Store
 
+# Environment & Security Secrets
+.env
+.env.*
+.jwt_secret
+backend/.jwt_secret
+*.tmp
+
+# Runtime EHR store, uploaded scans & generated reports
+backend/perlnest_store.json
+backend/uploads/
+!backend/uploads/.gitkeep
+
+# Local QA radiograph samples
+Test_scans/
+
 # Jupyter Notebooks
 .ipynb_checkpoints/
 *.ipynb
@@ -68,7 +83,11 @@ dataset3_findings/
 *.bmp
 *.webp
 !logo.png
+!favicon.png
 !sample_xray.jpg
+!frontend/public/*.png
+!frontend/public/*.jpg
+!frontend/public/*.ico
 
 # Label files
 *.txt

@@ -11,4 +11,16 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:5000',
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'three-vendor': ['three'],
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'charts-vendor': ['recharts']
+        }
+      }
+    }
+  }
 })

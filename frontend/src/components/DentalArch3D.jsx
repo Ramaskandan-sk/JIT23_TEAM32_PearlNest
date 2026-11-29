@@ -13,6 +13,7 @@ import {
   Maximize2,
   Box
 } from 'lucide-react'
+import { getRowFinding, normalizeFdi } from '../utils/findingUtils'
 
 // Anatomical names for all 32 FDI teeth
 const FDI_ANATOMICAL_NAMES = {
@@ -79,15 +80,49 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
   const [autoRotate, setAutoRotate] = useState(true)
   const [webglSupported, setWebglSupported] = useState(true)
 
+  // Refs prevent Three.js scene & WebGLContext teardown on hover, click, or toggle
+  const hoveredToothRef = useRef(null)
+  const activeToothRef = useRef(null)
+  const autoRotateRef = useRef(true)
+  const archViewRef = useRef('all')
+  const onSelectToothRef = useRef(onSelectTooth)
+  const toothMeshesRef = useRef(new Map())
+
+  useEffect(() => {
+    hoveredToothRef.current = hoveredTooth
+  }, [hoveredTooth])
+
+  useEffect(() => {
+    activeToothRef.current = activeTooth
+  }, [activeTooth])
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate
+  }, [autoRotate])
+
+  useEffect(() => {
+    onSelectToothRef.current = onSelectTooth
+  }, [onSelectTooth])
+
+  useEffect(() => {
+    archViewRef.current = archView
+    toothMeshesRef.current.forEach((mesh, fdi) => {
+      const isUpper = fdi < 30
+      if (archView === 'upper') mesh.visible = isUpper
+      else if (archView === 'lower') mesh.visible = !isUpper
+      else mesh.visible = true
+    })
+  }, [archView])
+
   const toothDataMap = useMemo(() => {
     const map = new Map()
     rows.forEach((r) => {
-      const fdi = Number(r.FDI ?? r.fdi)
+      const fdi = Number(r.FDI ?? r.fdi ?? r.Tooth)
       if (fdi) {
         map.set(fdi, {
           fdi,
           toothConf: Number(r['Tooth Confidence'] ?? r.tooth_confidence ?? 0),
-          finding: String(r.Finding ?? r.finding ?? 'None'),
+          finding: getRowFinding(r),
           findingConf: Number(r['Finding Confidence'] ?? r.finding_confidence ?? 0),
           overlap: Number(r.Overlap ?? r.overlap ?? 0),
         })
@@ -97,9 +132,10 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
   }, [rows])
 
   useEffect(() => {
-    if (selectedFdi && FDI_ANATOMICAL_NAMES[selectedFdi]) {
-      const fdiData = toothDataMap.get(selectedFdi) || {
-        fdi: selectedFdi,
+    const fdiNum = normalizeFdi(selectedFdi)
+    if (fdiNum && FDI_ANATOMICAL_NAMES[fdiNum]) {
+      const fdiData = toothDataMap.get(fdiNum) || {
+        fdi: fdiNum,
         toothConf: 0,
         finding: 'None',
         findingConf: 0,
@@ -362,7 +398,7 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
               overlap: 0,
             }
             setActiveTooth(data)
-            if (onSelectTooth) onSelectTooth(fdi)
+            if (onSelectToothRef.current) onSelectToothRef.current(fdi)
           }
         }
       }
@@ -378,11 +414,13 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
       mount.addEventListener('click', onClick)
       mount.addEventListener('wheel', onWheel, { passive: false })
 
+      toothMeshesRef.current = toothMeshes
+      const currentView = archViewRef.current
       toothMeshes.forEach((mesh, fdi) => {
         const isUpper = fdi < 30
-        if (archView === 'upper') {
+        if (currentView === 'upper') {
           mesh.visible = isUpper
-        } else if (archView === 'lower') {
+        } else if (currentView === 'lower') {
           mesh.visible = !isUpper
         } else {
           mesh.visible = true
@@ -395,14 +433,14 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
         animationFrameId = requestAnimationFrame(animate)
         const delta = clock.getDelta()
 
-        if (autoRotate && !isDragging) {
+        if (autoRotateRef.current && !isDragging) {
           archGroup.rotation.y += delta * 0.25
         }
 
+        const hov = hoveredToothRef.current
+        const act = activeToothRef.current?.fdi
         toothMeshes.forEach((mesh, fdi) => {
-          const isHovered = hoveredTooth === fdi
-          const isSelected = activeTooth?.fdi === fdi
-          if (isSelected || isHovered) {
+          if (act === fdi || hov === fdi) {
             mesh.scale.set(1.22, 1.22, 1.22)
           } else {
             mesh.scale.set(1, 1, 1)
@@ -432,6 +470,15 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
         mount.removeEventListener('click', onClick)
         mount.removeEventListener('wheel', onWheel)
         window.removeEventListener('resize', handleResize)
+
+        // Dispose geometries and materials recursively to prevent WebGL memory leaks
+        scene.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose()
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose())
+            else obj.material.dispose()
+          }
+        })
         if (mount && renderer?.domElement && mount.contains(renderer.domElement)) {
           mount.removeChild(renderer.domElement)
         }
@@ -441,7 +488,7 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
       console.warn('WebGL initialization failed for DentalArch3D:', err)
       setWebglSupported(false)
     }
-  }, [toothDataMap, archView, renderMode, autoRotate, hoveredTooth, activeTooth, onSelectTooth])
+  }, [toothDataMap, renderMode])
 
   return (
     <div className="relative flex flex-col rounded-2xl border border-line bg-[#090f17] overflow-hidden shadow-2xl">
@@ -571,7 +618,7 @@ export default function DentalArch3D({ rows = [], onSelectTooth, selectedFdi }) 
         )}
 
         {activeTooth && (
-          <div className="absolute right-4 top-4 z-20 max-w-[280px] animate-in rounded-xl border border-line bg-[#0e1824]/95 p-4 shadow-2xl backdrop-blur-xl">
+          <div className="absolute right-4 top-4 z-20 max-w-[280px] transition-all rounded-xl border border-line bg-[#0e1824]/95 p-4 shadow-2xl backdrop-blur-xl">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <div className="grid h-8 w-8 place-items-center rounded-lg border border-mint/30 bg-mint/15 font-mono text-sm font-bold text-mint">

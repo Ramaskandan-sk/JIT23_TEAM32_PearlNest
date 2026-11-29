@@ -13,9 +13,14 @@ numpy>=1.24.0              # Numerical computing
 pandas>=2.0.0              # Data manipulation and analysis
 pillow>=10.0.0             # Image handling
 
-# Web Framework & API
-flask>=2.3.0               # Backend API framework
-flask-cors>=4.0.0          # Cross-Origin Resource Sharing
+# Web Framework, Auth & Clinical PDF Reporting
+flask>=2.3.0,<4.0.0         # Backend API framework
+flask-cors>=4.0.0,<6.0.0    # Cross-Origin Resource Sharing
+waitress>=2.1.2,<4.0.0      # Production WSGI server (Windows/Linux)
+werkzeug>=2.3.0,<4.0.0      # Password hashing and filename sanitization
+PyJWT>=2.8.0,<3.0.0         # Cryptographic JWT session tokens
+reportlab>=4.0.0,<5.0.0     # Clinical PDF diagnostic reports
+pymongo>=4.6.0,<5.0.0       # Optional MongoDB EHR storage backend
 
 # UI Framework
 streamlit>=1.28.0          # Alternative web interface

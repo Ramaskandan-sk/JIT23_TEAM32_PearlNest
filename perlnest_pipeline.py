@@ -1,10 +1,13 @@
 import os
+import threading
 from pathlib import Path
 import cv2
 
 import numpy as np
 
 import pandas as pd
+
+import torch
 
 from ultralytics import YOLO
 
@@ -110,6 +113,8 @@ FINDING_COLORS = {
 # ============================================================
 
 print("Loading PERLNEST models...")
+
+_INFERENCE_LOCK = threading.Lock()
 
 model1 = YOLO(MODEL1_PATH)
 
@@ -879,17 +884,13 @@ def analyze_image(
 
     # ========================================================
 
-    result1 = model1.predict(
-
-        source=original,
-
-        conf=model1_conf,
-
-        imgsz=896,
-
-        verbose=False
-
-    )[0]
+    with _INFERENCE_LOCK, torch.inference_mode():
+        result1 = model1.predict(
+            source=original,
+            conf=model1_conf,
+            imgsz=896,
+            verbose=False
+        )[0]
 
     teeth = []
 
@@ -951,19 +952,14 @@ def analyze_image(
 
     # ========================================================
 
-    result2 = model2.predict(
-
-        source=original,
-
-        conf=model2_conf,
-
-        imgsz=512,
-
-        retina_masks=True,
-
-        verbose=False
-
-    )[0]
+    with _INFERENCE_LOCK, torch.inference_mode():
+        result2 = model2.predict(
+            source=original,
+            conf=model2_conf,
+            imgsz=512,
+            retina_masks=True,
+            verbose=False
+        )[0]
 
     caries_masks = []
 
@@ -1029,19 +1025,14 @@ def analyze_image(
 
     # ========================================================
 
-    result3 = model3.predict(
-
-        source=original,
-
-        conf=model3_conf,
-
-        imgsz=512,
-
-        retina_masks=True,
-
-        verbose=False
-
-    )[0]
+    with _INFERENCE_LOCK, torch.inference_mode():
+        result3 = model3.predict(
+            source=original,
+            conf=model3_conf,
+            imgsz=512,
+            retina_masks=True,
+            verbose=False
+        )[0]
 
     findings = []
 

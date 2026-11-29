@@ -8,9 +8,11 @@ import {
   Download,
   X
 } from 'lucide-react'
+import { formatScanImageSrc } from '../utils/findingUtils'
 
 export default function MedicalImageViewer({
   result,
+  previewUrl = null,
   isAnalyzing = false,
   onDownloadAnnotated,
 }) {
@@ -25,24 +27,47 @@ export default function MedicalImageViewer({
   const containerRef = useRef(null)
   const isDraggingSplit = useRef(false)
 
-  const originalSrc = result?.original_image
-    ? `data:image/png;base64,${result.original_image}`
-    : null
-  const annotatedSrc = result?.annotated_image
-    ? `data:image/png;base64,${result.annotated_image}`
-    : null
+  const originalSrc = formatScanImageSrc(result?.original_image) || previewUrl || null
+  const annotatedSrc = formatScanImageSrc(result?.annotated_image)
 
-  // Split-wipe drag handlers
+  // Close fullscreen lightbox on Escape without closing parent modals
+  useEffect(() => {
+    if (!fullscreen) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation()
+        setFullscreen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [fullscreen])
+
+  // Pointer & Touch position helper
+  const getClientX = (e) => {
+    if (e.touches && e.touches.length > 0) return e.touches[0].clientX
+    return e.clientX
+  }
+
+  const getClientY = (e) => {
+    if (e.touches && e.touches.length > 0) return e.touches[0].clientY
+    return e.clientY
+  }
+
+  // Split-wipe drag handlers with Touch & Pointer support
   const handleSplitDown = (e) => {
+    e.stopPropagation()
     isDraggingSplit.current = true
-    e.preventDefault()
+    if (e.cancelable && e.type !== 'touchstart') e.preventDefault()
   }
 
   useEffect(() => {
     const handleMove = (e) => {
       if (!isDraggingSplit.current || !containerRef.current) return
       const rect = containerRef.current.getBoundingClientRect()
-      const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width))
+      const clientX = getClientX(e)
+      if (clientX === undefined) return
+      const x = Math.max(0, Math.min(clientX - rect.left, rect.width))
       setSplitPos((x / rect.width) * 100)
     }
 
@@ -50,11 +75,15 @@ export default function MedicalImageViewer({
       isDraggingSplit.current = false
     }
 
-    window.addEventListener('mousemove', handleMove)
-    window.addEventListener('mouseup', handleUp)
+    window.addEventListener('pointermove', handleMove)
+    window.addEventListener('pointerup', handleUp)
+    window.addEventListener('touchmove', handleMove, { passive: true })
+    window.addEventListener('touchend', handleUp)
     return () => {
-      window.removeEventListener('mousemove', handleMove)
-      window.removeEventListener('mouseup', handleUp)
+      window.removeEventListener('pointermove', handleMove)
+      window.removeEventListener('pointerup', handleUp)
+      window.removeEventListener('touchmove', handleMove)
+      window.removeEventListener('touchend', handleUp)
     }
   }, [])
 
@@ -66,22 +95,27 @@ export default function MedicalImageViewer({
     setPanOffset({ x: 0, y: 0 })
   }
 
-  // Pan handlers when zoomed
-  const handleMouseDownPan = (e) => {
+  // Pan handlers when zoomed (Mouse, Trackpad & Touch)
+  const handlePointerDownPan = (e) => {
     if (zoomLevel <= 1 || isDraggingSplit.current) return
     setIsPanning(true)
-    setStartPan({ x: e.clientX - panOffset.x, y: e.clientY - panOffset.y })
+    const clientX = getClientX(e)
+    const clientY = getClientY(e)
+    setStartPan({ x: clientX - panOffset.x, y: clientY - panOffset.y })
   }
 
-  const handleMouseMovePan = (e) => {
+  const handlePointerMovePan = (e) => {
     if (!isPanning || zoomLevel <= 1) return
+    const clientX = getClientX(e)
+    const clientY = getClientY(e)
+    if (clientX === undefined || clientY === undefined) return
     setPanOffset({
-      x: e.clientX - startPan.x,
-      y: e.clientY - startPan.y,
+      x: clientX - startPan.x,
+      y: clientY - startPan.y,
     })
   }
 
-  const handleMouseUpPan = () => {
+  const handlePointerUpPan = () => {
     setIsPanning(false)
   }
 
@@ -97,19 +131,19 @@ export default function MedicalImageViewer({
   const hasImage = Boolean(originalSrc || annotatedSrc)
 
   return (
-    <div className="rounded-xl border border-[#1E2638] bg-[#111622] overflow-hidden flex flex-col">
+    <div className="rounded-3xl border border-slate-200 bg-white overflow-hidden shadow-sm flex flex-col">
       {/* Viewer Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2638] bg-[#0E131F] px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#161D2D] text-blue-400 border border-[#1E2638]">
-            <ImageIcon size={15} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-6 py-3.5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600 border border-sky-200">
+            <ImageIcon size={16} />
           </span>
           <div>
-            <h3 className="text-xs font-semibold text-white flex items-center gap-2">
-              Radiograph Canvas
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              PERLNEST Radiograph Canvas
               {isAnalyzing && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[10px] text-blue-400 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-ping" /> Analyzing radiograph…
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-200 px-2.5 py-0.5 text-[10px] text-sky-700 font-medium">
+                  <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-ping" /> Analyzing radiograph…
                 </span>
               )}
             </h3>
@@ -120,15 +154,15 @@ export default function MedicalImageViewer({
         <div className="flex flex-wrap items-center gap-2">
           {hasImage && (
             <>
-              {/* View Selector Tabs */}
-              <div className="flex rounded-lg border border-[#1E2638] bg-[#0A0D14] p-0.5 text-xs">
+              {/* View Selector Tabs (fixed light clinical contrast) */}
+              <div className="flex rounded-full border border-slate-200 bg-slate-100 p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setViewMode('split')}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     viewMode === 'split'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-sky-700 font-semibold shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="Draggable Split-Wipe Comparison"
                 >
@@ -137,10 +171,10 @@ export default function MedicalImageViewer({
                 <button
                   type="button"
                   onClick={() => setViewMode('side')}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     viewMode === 'side'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-sky-700 font-semibold shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="Side-by-Side Dual View"
                 >
@@ -149,10 +183,10 @@ export default function MedicalImageViewer({
                 <button
                   type="button"
                   onClick={() => setViewMode('annotated')}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     viewMode === 'annotated'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-sky-700 font-semibold shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="AI Annotated View"
                 >
@@ -161,10 +195,10 @@ export default function MedicalImageViewer({
                 <button
                   type="button"
                   onClick={() => setViewMode('original')}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     viewMode === 'original'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-sky-700 font-semibold shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="Source Radiograph Only"
                 >
@@ -173,25 +207,25 @@ export default function MedicalImageViewer({
               </div>
 
               {/* Zoom Controls */}
-              <div className="flex items-center gap-1 border-l border-[#1E2638] pl-2">
+              <div className="flex items-center gap-1 border-l border-slate-200 pl-2">
                 <button
                   type="button"
                   onClick={handleZoomOut}
                   disabled={zoomLevel <= 1}
-                  className="rounded p-1 text-slate-400 hover:bg-[#161D2D] hover:text-white disabled:opacity-30"
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200 hover:text-slate-900 disabled:opacity-30 transition"
                   title="Zoom Out"
                   aria-label="Zoom Out"
                 >
                   <ZoomOut size={15} />
                 </button>
-                <span className="px-1 text-[11px] font-mono text-slate-400 w-9 text-center">
+                <span className="px-1 text-[11px] font-mono text-slate-700 font-semibold w-10 text-center">
                   {Math.round(zoomLevel * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={handleZoomIn}
                   disabled={zoomLevel >= 3}
-                  className="rounded p-1 text-slate-400 hover:bg-[#161D2D] hover:text-white disabled:opacity-30"
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200 hover:text-slate-900 disabled:opacity-30 transition"
                   title="Zoom In"
                   aria-label="Zoom In"
                 >
@@ -201,7 +235,7 @@ export default function MedicalImageViewer({
                   type="button"
                   onClick={handleResetZoom}
                   disabled={zoomLevel === 1 && panOffset.x === 0 && panOffset.y === 0}
-                  className="rounded p-1 text-slate-400 hover:bg-[#161D2D] hover:text-white disabled:opacity-30 ml-0.5"
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200 hover:text-slate-900 disabled:opacity-30 ml-0.5 transition"
                   title="Reset Zoom & Pan"
                   aria-label="Reset View"
                 >
@@ -210,21 +244,21 @@ export default function MedicalImageViewer({
               </div>
 
               {/* Fullscreen & Download */}
-              <div className="flex items-center gap-1 border-l border-[#1E2638] pl-2">
+              <div className="flex items-center gap-1 border-l border-slate-200 pl-2">
                 <button
                   type="button"
                   onClick={() => setFullscreen(true)}
-                  className="rounded p-1 text-slate-400 hover:bg-[#161D2D] hover:text-white"
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition"
                   title="Fullscreen View"
                   aria-label="Fullscreen View"
                 >
                   <Maximize2 size={15} />
                 </button>
-                {annotatedSrc && (
+                {annotatedSrc && onDownloadAnnotated && (
                   <button
                     type="button"
                     onClick={onDownloadAnnotated}
-                    className="rounded p-1 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 transition ml-0.5"
+                    className="rounded-lg p-1.5 text-sky-600 hover:bg-sky-100 hover:text-sky-800 transition ml-0.5"
                     title="Download Annotated PNG"
                     aria-label="Download Annotated Image"
                   >
@@ -239,10 +273,13 @@ export default function MedicalImageViewer({
 
       {/* Main Canvas Area */}
       <div
-        className="relative min-h-[360px] sm:min-h-[460px] max-h-[640px] bg-[#070A10] flex items-center justify-center overflow-hidden select-none p-3"
-        onMouseDown={handleMouseDownPan}
-        onMouseMove={handleMouseMovePan}
-        onMouseUp={handleMouseUpPan}
+        className="relative min-h-[360px] sm:min-h-[460px] max-h-[640px] bg-[#070A10] flex items-center justify-center overflow-hidden select-none p-3 touch-none"
+        onPointerDown={handlePointerDownPan}
+        onPointerMove={handlePointerMovePan}
+        onPointerUp={handlePointerUpPan}
+        onTouchStart={handlePointerDownPan}
+        onTouchMove={handlePointerMovePan}
+        onTouchEnd={handlePointerUpPan}
         style={{ cursor: zoomLevel > 1 ? (isPanning ? 'grabbing' : 'grab') : 'default' }}
       >
         {!hasImage ? (
@@ -271,7 +308,7 @@ export default function MedicalImageViewer({
             {/* Background: Annotated Result */}
             <img
               src={annotatedSrc}
-              alt="PERLNEST Model Annotations"
+              alt="Pearl Model Annotations"
               className="max-h-[580px] w-full object-contain pointer-events-none"
             />
 
@@ -298,9 +335,11 @@ export default function MedicalImageViewer({
               aria-valuemin={0}
               aria-valuemax={100}
               onKeyDown={handleKeyDownSplit}
-              className="absolute top-0 bottom-0 z-20 w-0.5 bg-blue-500 cursor-ew-resize flex items-center justify-center focus:outline-none"
+              className="absolute top-0 bottom-0 z-20 w-0.5 bg-blue-500 cursor-ew-resize flex items-center justify-center focus:outline-none touch-none"
               style={{ left: `${splitPos}%`, transform: 'translateX(-50%)' }}
               onMouseDown={handleSplitDown}
+              onPointerDown={handleSplitDown}
+              onTouchStart={handleSplitDown}
             >
               <div className="h-7 w-7 rounded-full border border-blue-400 bg-[#0A0D14] text-white shadow-md grid place-items-center text-[10px] font-bold">
                 ⬌
